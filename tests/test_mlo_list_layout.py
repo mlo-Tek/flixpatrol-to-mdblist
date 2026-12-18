@@ -190,6 +190,30 @@ class ListLayoutTests(unittest.TestCase):
             None,
         )
 
+    def test_verified_sync_removes_tmdb_only_leftover_by_plain_id(self):
+        sync = Mock()
+        sync.DRY_RUN = False
+        sync.logger = Mock()
+        layout._patch_static_list_sync(sync)
+
+        mdb = Mock()
+        mdb.get_list_items.side_effect = [
+            {"movies": [{"id": 1631887, "imdb_id": None}], "shows": []},
+            {"movies": [], "shows": []},
+            {"movies": [{"id": 1, "imdb_id": "tt1234567"}], "shows": []},
+        ]
+
+        result = sync.sync_items(
+            mdb,
+            220001,
+            [{"type": "movie", "imdb_id": "tt1234567"}],
+            "Top 10 Apple TV+ Movies Today",
+        )
+
+        self.assertTrue(result)
+        mdb.remove_items.assert_called_once_with(220001, [{"tmdb": 1631887}], None)
+        mdb.add_items.assert_called_once()
+
 
 if __name__ == "__main__":
     unittest.main()

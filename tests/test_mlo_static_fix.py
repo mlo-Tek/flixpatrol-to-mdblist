@@ -269,6 +269,33 @@ class MissingItemDiagnosticsTests(unittest.TestCase):
             any(args and "Kept Movie" in args for args in error_calls)
         )
 
+    def test_tmdb_only_item_read_back_as_plain_id_is_not_reported_missing(self):
+        sync = Mock()
+        sync.DRY_RUN = False
+        sync.logger = Mock()
+
+        def original_sync_items(mdb, list_id, items, name):
+            mdb.add_items(list_id, None, [{"tmdb": 328337}])
+            mdb.get_list_items(list_id)
+            return False
+
+        sync.sync_items = original_sync_items
+        static_fix._patch_missing_item_diagnostics(sync)
+
+        mdb = Mock()
+        mdb.get_list_items.return_value = {
+            "movies": [],
+            "shows": [{"id": 328337, "imdb_id": None}],
+        }
+
+        items = [{"title": "Bluey Compilations", "type": "show", "tmdb_id": 328337}]
+        sync.sync_items(mdb, 220123, items, "Top 10 Disney+ TV Shows Today")
+
+        error_calls = [call.args for call in sync.logger.error.call_args_list]
+        self.assertFalse(
+            any(args and "Bluey Compilations" in args for args in error_calls)
+        )
+
     def test_no_missing_item_diagnostics_when_failure_happens_before_add(self):
         sync = Mock()
         sync.logger = Mock()

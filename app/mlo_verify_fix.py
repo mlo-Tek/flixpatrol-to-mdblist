@@ -22,10 +22,23 @@ VERIFIED_IMDB_WRITE_IDS = {
 }
 
 
+def _tmdb_id(item: dict):
+    """Return the TMDB id of a write entry or a static-list read item.
+
+    MDBList's list-items reads return the TMDB id as plain ``id`` (with
+    ``imdb_id`` next to it), not as ``tmdb_id``/``tmdb``.
+    """
+    for key in ("tmdb_id", "tmdb", "id"):
+        value = item.get(key)
+        if value is not None and value != "":
+            return value
+    return None
+
+
 def _ids(item: dict) -> set[tuple[str, str]]:
     ids: set[tuple[str, str]] = set()
     imdb = item.get("imdb_id") or item.get("imdb")
-    tmdb = item.get("tmdb_id") or item.get("tmdb")
+    tmdb = _tmdb_id(item)
     if imdb:
         ids.add(("imdb", str(imdb)))
     if tmdb is not None:
@@ -170,8 +183,9 @@ def _remove_payload(existing: dict | None):
             entry = {}
             if item.get("imdb_id") or item.get("imdb"):
                 entry["imdb"] = item.get("imdb_id") or item.get("imdb")
-            if item.get("tmdb_id") or item.get("tmdb"):
-                entry["tmdb"] = item.get("tmdb_id") or item.get("tmdb")
+            tmdb = _tmdb_id(item)
+            if tmdb is not None:
+                entry["tmdb"] = tmdb
             if entry:
                 target.append(entry)
     return movies, shows

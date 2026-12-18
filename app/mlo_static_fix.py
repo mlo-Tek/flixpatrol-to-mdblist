@@ -154,7 +154,8 @@ def _identifier_set(items_response: dict | None) -> set[tuple[str, str]]:
     for section in ("movies", "shows"):
         for item in items_response.get(section, []) or []:
             imdb = item.get("imdb_id") or item.get("imdb")
-            tmdb = item.get("tmdb_id") or item.get("tmdb")
+            # Static-list reads return the TMDB id as plain "id".
+            tmdb = item.get("tmdb_id") or item.get("tmdb") or item.get("id")
             if imdb:
                 identifiers.add(("imdb", str(imdb)))
             if tmdb is not None:

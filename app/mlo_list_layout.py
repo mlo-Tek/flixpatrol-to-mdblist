@@ -309,11 +309,16 @@ def _patch_static_list_metadata(sync) -> None:
     sync.find_or_create_list = find_or_create_list_with_metadata
 
 
+def _response_tmdb_id(item: dict):
+    """TMDB id of a static-list read item; MDBList returns it as plain "id"."""
+    return item.get("tmdb_id") or item.get("tmdb") or item.get("id")
+
+
 def _item_key(item: dict) -> tuple[str, str] | None:
     imdb = item.get("imdb_id") or item.get("imdb")
     if imdb:
         return ("imdb", str(imdb))
-    tmdb = item.get("tmdb_id") or item.get("tmdb")
+    tmdb = _response_tmdb_id(item)
     if tmdb is not None:
         return ("tmdb", str(tmdb))
     return None
@@ -380,16 +385,16 @@ def _patch_static_list_sync(sync) -> None:
             entry = {}
             if movie.get("imdb_id"):
                 entry["imdb"] = movie["imdb_id"]
-            elif movie.get("tmdb_id"):
-                entry["tmdb"] = movie["tmdb_id"]
+            elif _response_tmdb_id(movie):
+                entry["tmdb"] = _response_tmdb_id(movie)
             if entry:
                 rm_movies.append(entry)
         for show in existing.get("shows", []) or []:
             entry = {}
             if show.get("imdb_id"):
                 entry["imdb"] = show["imdb_id"]
-            elif show.get("tmdb_id"):
-                entry["tmdb"] = show["tmdb_id"]
+            elif _response_tmdb_id(show):
+                entry["tmdb"] = _response_tmdb_id(show)
             if entry:
                 rm_shows.append(entry)
 
